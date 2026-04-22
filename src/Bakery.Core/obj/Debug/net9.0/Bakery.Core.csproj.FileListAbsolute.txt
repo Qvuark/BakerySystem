@@ -1,0 +1,11 @@
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/bin/Debug/net9.0/Bakery.Core.deps.json
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/bin/Debug/net9.0/Bakery.Core.dll
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/bin/Debug/net9.0/Bakery.Core.pdb
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/obj/Debug/net9.0/Bakery.Core.GeneratedMSBuildEditorConfig.editorconfig
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/obj/Debug/net9.0/Bakery.Core.AssemblyInfoInputs.cache
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/obj/Debug/net9.0/Bakery.Core.AssemblyInfo.cs
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/obj/Debug/net9.0/Bakery.Core.csproj.CoreCompileInputs.cache
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/obj/Debug/net9.0/Bakery.Core.dll
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/obj/Debug/net9.0/refint/Bakery.Core.dll
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/obj/Debug/net9.0/Bakery.Core.pdb
+/Users/dev/DEV/Projects/BakerySystem/src/Bakery.Core/obj/Debug/net9.0/ref/Bakery.Core.dll
