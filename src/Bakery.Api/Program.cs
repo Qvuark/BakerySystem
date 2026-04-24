@@ -1,3 +1,4 @@
+using Bakery.Api.Middleware;
 using Bakery.Infrastructure;
 using Bakery.Infrastructure.Persistance;
 using Microsoft.EntityFrameworkCore;
@@ -16,9 +17,9 @@ using(var scope = app.Services.CreateScope())
     await db.Database.MigrateAsync();
     await DbSeeder.SeedAsync(db);
 }
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapControllers();
 app.MapGet("/health", () => "ok");
-
 app.Run();
