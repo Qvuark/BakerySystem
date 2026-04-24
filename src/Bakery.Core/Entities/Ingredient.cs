@@ -11,6 +11,6 @@ public class Ingredient
     public decimal PricePerUnit { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
-    //public ICollection<ProductIngredient> ProductIngredients { get; set; } = [];
-    //public ICollection<InventoryAuditLog> InventoryAuditLogs { get; set; } = [];
+    public ICollection<ProductIngredient> ProductIngredients { get; set; } = [];
+    public ICollection<InventoryAuditLog> InventoryAuditLogs { get; set; } = [];
 }

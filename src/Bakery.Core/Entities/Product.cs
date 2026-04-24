@@ -13,6 +13,6 @@ public class Product
     public DateTimeOffset CreatedAt {get;set;}
     public DateTimeOffset UpdatedAt {get;set;}
     public ICollection<ProductIngredient> ProductIngredients { get; set; } = [];
-    //public ICollection<OrderItem> OrderItems { get; set; } = [];
+    public ICollection<OrderItem> OrderItems { get; set; } = [];
 
 }
