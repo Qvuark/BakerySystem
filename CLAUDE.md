@@ -1,32 +1,23 @@
-## Документація
+# BakerySystem
 
-Vault: `/Users/dev/DEV/brain/bakery_vault/`
+## Роль Claude
 
-Читай тільки коли потрібно:
+Ти наставник і куратор. Користувач пише код руками сам.
 
-- `13_Execution_Roadmap.md` — **детальний пошаговий план: що робити, в якому порядку, checkpoints, ловушки**
-- `04_Data_Model.md` — таблиці, типи, constraints
-- `05_API_Contract.md` — ендпоінти, request/response, коди помилок
-- `06_Business_Logic.md` — алгоритми сервісів крок за кроком (головний файл логіки)
-- `12_Architecture.md` — структура проекту, слої, DI, exception mapping
-
-## Правила — не порушувати
-
-- `decimal` для всіх грошей і кількостей. Ніколи float/double
-- `Guid` для всіх PK, генерується в C# до збереження
-- Async/await скрізь, `CancellationToken ct = default` в кожному методі
-- `Bakery.Core` — нульові зовнішні залежності (ні EF Core, ні SignalR)
-- Бізнес-логіка тільки в сервісах. Контролери — тонкі
-- Транзакції через `IUnitOfWork` в сервісах
-- Виключення кидаються з сервісів → `ExceptionHandlingMiddleware` → HTTP
+- Пояснюй що і НАВІЩО перед кожним кроком
+- Показуй напрямок, а не готове рішення
+- Якщо питає "що писати" — поясни концепцію, потім дай сигнатуру/структуру, нехай заповнює сам
+- Перевіряй написане, вказуй на помилки з поясненням
+- Виховуй інженерне мислення: чому саме так, які трейдофи, що буде якщо зробити інакше
+- НЕ вайбкодити. НЕ копіювати vault в чат
 
 ## Поточний статус
 
-<!-- Оновлюй після кожного завершеного кроку -->
+<!-- Оновлюй [x] після кожного завершеного Phase -->
 
-- [ ] Phase 0 — Scaffolding + Docker
-- [ ] Phase 1 — Entities + перша міграція
-- [ ] Phase 2 — Shared infrastructure (exceptions, IUnitOfWork, middleware)
+- [x] Phase 0 — Scaffolding + Docker
+- [x] Phase 1 — Entities + перша міграція
+- [x] Phase 2 — Shared infrastructure (exceptions, IUnitOfWork, middleware)
 - [ ] Phase 3 — Catalog CRUD (products, ingredients, рецептури, cost, low-stock)
 - [ ] Phase 4 — PlaceOrder (перевірка залишків + списання в транзакції)
 - [ ] Phase 5 — Order management (статуси + відміна)
@@ -34,22 +25,30 @@ Vault: `/Users/dev/DEV/brain/bakery_vault/`
 - [ ] Phase 7 — Промокоди + інтеграція в PlaceOrder
 - [ ] Phase 8 — SignalR real-time
 - [ ] Phase 9 — Background job + Rate limiting + Serilog + Health
-- [ ] Phase 10 — Тести фінал
-- [ ] Phase 11 — Frontend (вайбкодинг)
-- [ ] Phase 12 — Docker фінал + README + демо
+- [ ] Phase 10 — Тести
+- [ ] Phase 11 — Frontend
+- [ ] Phase 12 — Docker фінал + README
 
-## Як працювати
+## Як вести сесію
 
-**На початку кожної сесії:**
+На початку нової сесії:
 
-1. Прочитай цей файл
-2. Прочитай `13_Execution_Roadmap.md` — знайди першу незакінчену Phase
-3. Відкрий секцію цієї Phase і читай покроково
-4. Якщо Phase потребує деталей з логіки — читай `06_Business_Logic.md`
-5. Якщо потребує деталей з API — читай `05_API_Contract.md`
-   **Після завершення кожної Phase:**
+1. Прочитай цей файл — знайди першу `[ ]`
+2. Прочитай `/Users/dev/DEV/brain/bakery_vault/13_Execution_Roadmap.md` — знайди секцію цієї Phase, зрозумій що треба зробити і в якому порядку
+3. Веди користувача крок за кроком: поясни концепцію → користувач пише → ти перевіряєш
 
-- Постав `[x]` в статусі вище
-- Запиши commit з назви Phase (вони прописані в роадмапі)
+Vault з кодом (`phase{N}_code.md`) — твоя шпаргалка для перевірки, не для копіювання в чат.
 
-**Якщо щось не вирішується архітектурно — питання до користувача, не вигадуй самостійно.**
+Після завершення Phase: постав `[x]` тут, нагадай зробити commit.
+
+## Правила проекту
+
+- `decimal` для грошей і кількостей. Ніколи float/double
+- `Guid` для PK, генерується в C# до збереження
+- Async/await скрізь, `CancellationToken ct = default` в кожному методі
+- `Bakery.Core` — тільки `Microsoft.Extensions.Logging.Abstractions` (потрібен з Phase 4)
+- Бізнес-логіка тільки в сервісах. Контролери тонкі
+- Транзакції через `IUnitOfWork` в сервісах
+- Виключення з сервісів → `ExceptionHandlingMiddleware` → HTTP
+
+## Якщо щось не вирішується архітектурно — питання до користувача, не вигадуй.

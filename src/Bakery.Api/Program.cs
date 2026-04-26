@@ -1,6 +1,6 @@
 using Bakery.Api.Middleware;
 using Bakery.Infrastructure;
-using Bakery.Infrastructure.Persistance;
+using Bakery.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);

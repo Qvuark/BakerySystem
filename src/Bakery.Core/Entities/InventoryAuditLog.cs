@@ -13,5 +13,5 @@ public class InventoryAuditLog
     public string? Note{get;set;}
     public DateTimeOffset CreatedAt{get;set;}
     public Ingredient Ingredient{get;set;} = default!;
-    public Order? Order{get;set;} = default!;
+    public Order? Order{get;set;} 
 }
