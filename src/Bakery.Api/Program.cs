@@ -23,5 +23,4 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.MapControllers();
-app.MapGet("/health", () => "ok");
 app.Run();

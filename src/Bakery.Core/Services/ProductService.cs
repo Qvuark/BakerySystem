@@ -18,25 +18,20 @@ public class ProductService : IProductService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<List<ProductResponse>> GetAllAsync(
-        bool? isAvailable,
-        CancellationToken ct = default
-    )
+    public async Task<List<ProductResponse>> GetAllAsync(bool? isAvailable, CancellationToken ct = default)
     {
         var products = await _productRepository.GetAllAsync(isAvailable, ct);
-        return products
-            .Select(p => new ProductResponse
-            {
-                Id = p.Id,
-                Name = p.Name,
-                Description = p.Description,
-                Price = p.Price,
-                PrepTimeMinutes = p.PrepTimeMinutes,
-                IsAvailable = p.IsAvailable,
-                IsArchived = p.IsArchived,
-                CreatedAt = p.CreatedAt,
-            })
-            .ToList();
+        return products.Select(p => new ProductResponse
+        {
+            Id = p.Id,
+            Name = p.Name,
+            Description = p.Description,
+            Price = p.Price,
+            PrepTimeMinutes = p.PrepTimeMinutes,
+            IsAvailable = p.IsAvailable,
+            IsArchived = p.IsArchived,
+            CreatedAt = p.CreatedAt,
+        }).ToList();
     }
 
     public async Task<ProductResponse> GetByIdAsync(Guid id, CancellationToken ct = default)
@@ -57,10 +52,7 @@ public class ProductService : IProductService
         };
     }
 
-    public async Task<ProductResponse> CreateAsync(
-        CreateProductRequest request,
-        CancellationToken ct = default
-    )
+    public async Task<ProductResponse> CreateAsync(CreateProductRequest request, CancellationToken ct = default)
     {
         var product = new Product
         {
@@ -89,11 +81,7 @@ public class ProductService : IProductService
         };
     }
 
-    public async Task<ProductResponse> UpdateAsync(
-        Guid id,
-        UpdateProductRequest request,
-        CancellationToken ct = default
-    )
+    public async Task<ProductResponse> UpdateAsync(Guid id, UpdateProductRequest request, CancellationToken ct = default)
     {
         var product = await _productRepository.GetByIdAsync(id, ct);
         if (product is null)
@@ -140,16 +128,14 @@ public class ProductService : IProductService
             CostPrice = product.ProductIngredients.Sum(pi =>
                 pi.Quantity * pi.Ingredient.PricePerUnit
             ),
-            Items = product
-                .ProductIngredients.Select(pi => new CostItemDto
-                {
-                    IngredientName = pi.Ingredient.Name,
-                    Quantity = pi.Quantity,
-                    Unit = pi.Ingredient.Unit,
-                    PricePerUnit = pi.Ingredient.PricePerUnit,
-                    TotalCost = pi.Quantity * pi.Ingredient.PricePerUnit,
-                })
-                .ToList(),
+            Items = product.ProductIngredients.Select(pi => new CostItemDto
+            {
+                IngredientName = pi.Ingredient.Name,
+                Quantity = pi.Quantity,
+                Unit = pi.Ingredient.Unit,
+                PricePerUnit = pi.Ingredient.PricePerUnit,
+                TotalCost = pi.Quantity * pi.Ingredient.PricePerUnit,
+            }).ToList(),
         };
     }
 }
