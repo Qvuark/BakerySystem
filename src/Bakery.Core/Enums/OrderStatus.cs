@@ -6,5 +6,5 @@ public enum OrderStatus
     InProgress,
     Ready,
     Cancelled,
-    AutoCancelled
+    AutoCancelled,
 }

@@ -1,4 +1,3 @@
-
 namespace Bakery.Core.Entities;
 
 public class Ingredient

@@ -19,10 +19,11 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             t.HasCheckConstraint("CK_products_price", "price > 0");
             t.HasCheckConstraint("CK_products_prep_time", "prep_time_minutes > 0");
         });
-        
-        builder.HasMany(p => p.ProductIngredients)
-               .WithOne(pi => pi.Product)
-               .HasForeignKey(pi => pi.ProductId)
-               .OnDelete(DeleteBehavior.Restrict);
+
+        builder
+            .HasMany(p => p.ProductIngredients)
+            .WithOne(pi => pi.Product)
+            .HasForeignKey(pi => pi.ProductId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

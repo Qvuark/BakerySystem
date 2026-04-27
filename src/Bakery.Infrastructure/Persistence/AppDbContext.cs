@@ -7,7 +7,9 @@ namespace Bakery.Infrastructure.Persistence;
 
 public class AppDbContext : DbContext, IUnitOfWork
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options){ }
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options) { }
+
     private IDbContextTransaction? _transaction;
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Ingredient> Ingredients => Set<Ingredient>();
@@ -16,13 +18,16 @@ public class AppDbContext : DbContext, IUnitOfWork
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<PromoCode> PromoCodes => Set<PromoCode>();
     public DbSet<InventoryAuditLog> InventoryAuditLogs => Set<InventoryAuditLog>();
-    protected override void OnModelCreating(ModelBuilder modelBuilder) 
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
-    public async Task BeginTransactionAsync(CancellationToken ct = default)
-        => _transaction = await Database.BeginTransactionAsync(ct);
+
+    public async Task BeginTransactionAsync(CancellationToken ct = default) =>
+        _transaction = await Database.BeginTransactionAsync(ct);
+
     public async Task CommitAsync(CancellationToken ct = default)
     {
         await _transaction!.CommitAsync(ct);

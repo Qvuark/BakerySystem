@@ -11,7 +11,7 @@ public class ProductIngredientConfiguration : IEntityTypeConfiguration<ProductIn
         builder.HasKey(pi => new { pi.ProductId, pi.IngredientId });
 
         builder.Property(pi => pi.Quantity).HasPrecision(10, 3).IsRequired();
-        
+
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_product_ingredients_quantity", "quantity > 0");

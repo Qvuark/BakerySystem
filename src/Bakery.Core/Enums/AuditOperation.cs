@@ -4,5 +4,5 @@ public enum AuditOperation
 {
     WriteOff,
     Supply,
-    Return
+    Return,
 }
