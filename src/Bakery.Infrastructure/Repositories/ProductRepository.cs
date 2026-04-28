@@ -36,4 +36,5 @@ public class ProductRepository : IProductRepository
                 .ThenInclude(pi => pi.Ingredient)
             .FirstOrDefaultAsync(p => p.Id == id && !p.IsArchived, ct);
     }
+    public void RemoveRecipeItem(ProductIngredient item) => _context.Remove(item);    
 }

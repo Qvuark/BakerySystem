@@ -59,4 +59,25 @@ public class ProductsController(IProductService productService) : ControllerBase
         var cost = await productService.GetCostAsync(id, ct);
         return Ok(cost);
     }
+
+    [HttpGet("{id}/ingredients")]
+    public async Task<IActionResult> GetRecipeAsync(Guid id, CancellationToken ct = default)
+    {
+        var recipe = await productService.GetRecipeAsync(id, ct);
+        return Ok(recipe);
+    }
+
+    [HttpPost("{id}/ingredients")]
+    public async Task<IActionResult> AddRecipeItemAsync(Guid id, [FromBody] AddRecipeItemRequest request,CancellationToken ct = default)
+    {
+        var recipeItem = await productService.UpsertRecipeItemAsync(id, request, ct);
+        return Ok(recipeItem);
+    }
+
+    [HttpDelete("{id}/ingredients/{ingredientId}")]
+    public async Task<IActionResult> RemoveRecipeItemAsync(Guid id, Guid ingredientId, CancellationToken ct = default)
+    {
+        await productService.DeleteRecipeItemAsync(id, ingredientId, ct);
+        return NoContent();
+    }
 }

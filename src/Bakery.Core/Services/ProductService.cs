@@ -10,12 +10,14 @@ using Bakery.Core.Exceptions;
 public class ProductService : IProductService
 {
     private readonly IProductRepository _productRepository;
+    private readonly IIngredientRepository _ingredientRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public ProductService(IProductRepository productRepository, IUnitOfWork unitOfWork)
+    public ProductService(IProductRepository productRepository, IUnitOfWork unitOfWork, IIngredientRepository ingredientRepository)
     {
         _productRepository = productRepository;
         _unitOfWork = unitOfWork;
+        _ingredientRepository = ingredientRepository;
     }
 
     public async Task<List<ProductResponse>> GetAllAsync(bool? isAvailable, CancellationToken ct = default)
@@ -137,5 +139,61 @@ public class ProductService : IProductService
                 TotalCost = pi.Quantity * pi.Ingredient.PricePerUnit,
             }).ToList(),
         };
+    }
+
+    public async Task<List<RecipeItemResponse>> GetRecipeAsync(Guid productId, CancellationToken ct = default) 
+    {
+        var product = await _productRepository.GetByIdWithRecipeAsync(productId, ct);
+        if (product is null)
+            throw new NotFoundException($"Product {productId} not found");
+        return product.ProductIngredients.Select(pi => new RecipeItemResponse
+        {
+            IngredientId = pi.IngredientId,
+            IngredientName = pi.Ingredient.Name,
+            Quantity = pi.Quantity,
+            Unit = pi.Ingredient.Unit,
+        }).ToList();
+    }
+
+    public async Task<List<RecipeItemResponse>> UpsertRecipeItemAsync(Guid productId, AddRecipeItemRequest request, CancellationToken ct = default) 
+    {
+        var product = await _productRepository.GetByIdWithRecipeAsync(productId, ct);
+        if (product is null)
+            throw new NotFoundException($"Product {productId} not found");
+        var ingredient = await _ingredientRepository.GetByIdAsync(request.IngredientId, ct);
+        if (ingredient is null)
+            throw new NotFoundException($"Ingredient {request.IngredientId} not found");
+        var existing = product.ProductIngredients.FirstOrDefault(pi => pi.IngredientId == request.IngredientId);
+        if (existing is not null)
+            existing.Quantity = request.Quantity;
+        else
+        {
+            product.ProductIngredients.Add(new ProductIngredient
+            {
+                ProductId = productId,
+                IngredientId = request.IngredientId,
+                Quantity = request.Quantity,
+            });
+        }
+        await _unitOfWork.SaveChangesAsync(ct);
+        return product.ProductIngredients.Select(pi=> new RecipeItemResponse
+        {
+            IngredientId = pi.IngredientId,
+            IngredientName = pi.Ingredient.Name,
+            Quantity = pi.Quantity,
+            Unit = pi.Ingredient.Unit,
+        }).ToList();
+    }
+
+    public async Task DeleteRecipeItemAsync(Guid productId, Guid ingredientId, CancellationToken ct = default) 
+    {
+        var product = await _productRepository.GetByIdWithRecipeAsync(productId, ct);
+        if (product is null)
+            throw new NotFoundException($"Product {productId} not found");
+        var existing = product.ProductIngredients.FirstOrDefault(pi => pi.IngredientId == ingredientId);
+        if (existing is null)
+            throw new NotFoundException($"Ingredient {ingredientId} not found");
+        _productRepository.RemoveRecipeItem(existing);
+        await _unitOfWork.SaveChangesAsync(ct);
     }
 }

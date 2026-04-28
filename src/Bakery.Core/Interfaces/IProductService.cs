@@ -10,4 +10,7 @@ public interface IProductService
     Task<ProductResponse> UpdateAsync(Guid id, UpdateProductRequest request,CancellationToken ct = default);
     Task DeleteAsync(Guid id, CancellationToken ct = default);
     Task<ProductCostResponse> GetCostAsync(Guid id, CancellationToken ct = default);
+    Task<List<RecipeItemResponse>> GetRecipeAsync(Guid productId, CancellationToken ct = default);          
+    Task<List<RecipeItemResponse>> UpsertRecipeItemAsync(Guid productId, AddRecipeItemRequest request, CancellationToken ct = default);
+    Task DeleteRecipeItemAsync(Guid productId, Guid ingredientId, CancellationToken ct = default);  
 }
