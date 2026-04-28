@@ -29,4 +29,10 @@ public class IngredientRepository : IIngredientRepository
     {
         return await _context.Ingredients.AnyAsync(i => i.Name == name, ct);
     }
+    public async Task<List<Ingredient>> GetLowStockAsync(CancellationToken ct = default)
+    {
+        return await _context.Ingredients
+            .Where(i => i.StockQuantity < i.MinStock)
+            .ToListAsync(ct);
+    }
 }
