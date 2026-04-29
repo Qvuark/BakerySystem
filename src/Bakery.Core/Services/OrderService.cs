@@ -1,4 +1,5 @@
 using Bakery.Core.DTOs.Orders;
+using Bakery.Core.DTOs;
 using Bakery.Core.Entities;
 using Bakery.Core.Exceptions;
 using Bakery.Core.Interfaces;
@@ -198,4 +199,68 @@ public class OrderService : IOrderService
         var order = await PersistOrderAsync(request, products, promo, total, discount, final, estimatedReady, ct);
         return MapToResponse(order);
     }
+    public async Task<PagedResult<OrderResponse>> GetOrdersAsync(OrderFilter filter, CancellationToken ct = default)
+    {
+        var paged = await _orderRepository.GetFilteredAsync(filter);
+        var items = paged.Items.Select(MapToResponse).ToList();
+        return new PagedResult<OrderResponse>(paged.Total, paged.Page, paged.PageSize, items);
+    }
+    public async Task<OrderResponse> GetOrderByIdAsync(Guid id, CancellationToken ct)
+    {
+        var order = await _orderRepository.GetByIdWithItemsAsync(id,ct);
+        if(order is null)
+            throw new NotFoundException($"Order {id} not found");
+        return MapToResponse(order);
+    }
+    public async Task<OrderResponse> ChangeStatusAsync(Guid id, ChangeStatusRequest request, CancellationToken ct = default)
+    {
+        var order = await _orderRepository.GetByIdWithItemsAsync(id, ct);
+        if (order is null) 
+            throw new NotFoundException($"Order {id} not found");
+        if (!Enum.TryParse<OrderStatus>(request.NewStatus, true, out var newStatus))
+            throw new BadRequestException($"Invalid status: {request.NewStatus}");
+        var allowedTransitions = new Dictionary<OrderStatus, HashSet<OrderStatus>>
+        {
+            [OrderStatus.New] = [OrderStatus.InProgress],
+            [OrderStatus.InProgress] = [OrderStatus.Ready],
+        };
+        if (!allowedTransitions.TryGetValue(order.Status, out var allowed) || !allowed.Contains(newStatus))
+            throw new InvalidStatusTransitionException(order.Status,newStatus);
+
+        order.Status = newStatus;
+        order.UpdatedAt = DateTimeOffset.UtcNow;
+        await _unitOfWork.SaveChangesAsync(ct);
+        return MapToResponse(order);
+    }
+    public async Task<OrderResponse> CancelOrderAsync(Guid id, CancellationToken ct = default)
+    {
+        var order = await _orderRepository.GetByIdWithEverythingAsync(id, ct);
+        if (order is null) 
+            throw new NotFoundException($"Order {id} not found");
+        if (order.Status != OrderStatus.New)
+            throw new CancelNotAllowedException($"Order {id} cannot be cancelled, status: {order.Status}");
+        
+        await _unitOfWork.BeginTransactionAsync(ct);
+        try
+        {
+            order.Status = OrderStatus.Cancelled;
+            order.UpdatedAt = DateTimeOffset.UtcNow;
+            foreach(var item in order.Items)
+            {
+                foreach(var ingredient in item.Product.ProductIngredients)
+                    ingredient.Ingredient.StockQuantity += ingredient.Quantity * item.Quantity;
+            }
+            if(order.PromoCode is not null)
+                order.PromoCode.CurrentUses--;
+            await _unitOfWork.SaveChangesAsync(ct);
+            await _unitOfWork.CommitAsync(ct);
+            return MapToResponse(order);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackAsync(ct);
+            throw;
+        }
+    }
+    
 }

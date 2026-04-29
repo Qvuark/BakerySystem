@@ -67,6 +67,7 @@ public class ExceptionHandlingMiddleware
             CancelNotAllowedException => (422, "CANCEL_NOT_ALLOWED"),
             NotFoundException => (404, "NOT_FOUND"),
             DuplicateException => (409, "CONFLICT"),
+            BadRequestException => (400, "BAD_REQUEST"),
             _ => (500, "INTERNAL_ERROR"),
         };
 }

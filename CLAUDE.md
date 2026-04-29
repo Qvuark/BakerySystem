@@ -18,8 +18,8 @@
 - [x] Phase 0 — Scaffolding + Docker
 - [x] Phase 1 — Entities + перша міграція
 - [x] Phase 2 — Shared infrastructure (exceptions, IUnitOfWork, middleware)
-- [ ] Phase 3 — Catalog CRUD (products, ingredients, рецептури, cost, low-stock)
-- [ ] Phase 4 — PlaceOrder (перевірка залишків + списання в транзакції)
+- [x] Phase 3 — Catalog CRUD (products, ingredients, рецептури, cost, low-stock)
+- [x] Phase 4 — PlaceOrder (перевірка залишків + списання в транзакції)
 - [ ] Phase 5 — Order management (статуси + відміна)
 - [ ] Phase 6 — Inventory (supply + audit log)
 - [ ] Phase 7 — Промокоди + інтеграція в PlaceOrder
