@@ -1,7 +1,3 @@
 namespace Bakery.Core.Exceptions;
 
-public class ProductUnavailableException : DomainException
-{
-    public ProductUnavailableException(string productName)
-        : base($"Product '{productName}' is unavailable.") { }
-}
+public class ProductUnavailableException(string message) : DomainException(message);

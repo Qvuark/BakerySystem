@@ -1,0 +1,201 @@
+using Bakery.Core.DTOs.Orders;
+using Bakery.Core.Entities;
+using Bakery.Core.Exceptions;
+using Bakery.Core.Interfaces;
+using Bakery.Core.Interfaces.Repositories;
+using Bakery.Core.Enums;
+namespace Bakery.Core.Services;
+
+public class OrderService : IOrderService
+{
+    private readonly IOrderRepository _orderRepository;
+    private readonly IProductRepository _productRepository;
+    private readonly IInventoryAuditLogRepository _inventoryAuditLogRepository;
+    private readonly IPromoCodeRepository _promoCodeRepository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public OrderService(
+        IOrderRepository orderRepository,
+        IProductRepository productRepository,
+        IInventoryAuditLogRepository inventoryAuditLogRepository,
+        IPromoCodeRepository promoCodeRepository,
+        IUnitOfWork unitOfWork
+    )
+    {
+        _orderRepository = orderRepository;
+        _productRepository = productRepository;
+        _inventoryAuditLogRepository = inventoryAuditLogRepository;
+        _promoCodeRepository = promoCodeRepository;
+        _unitOfWork = unitOfWork;
+    }
+    private void ValidateRequest(PlaceOrderRequest request)
+    {
+        if (!request.Items.Any())
+            throw new OrderEmptyException();
+        if (request.Items.Count > 20)
+            throw new OrderTooLargeException(request.Items.Count.ToString());
+        if (request.Items.Any(i => i.Quantity <= 0))
+            throw new InvalidQuantityException("Order contains invalid quantity.");
+    }
+    private async Task<List<Product>> LoadAndValidateProductsAsync(PlaceOrderRequest request, CancellationToken ct)
+    {
+        var products = await _productRepository.GetWithRecipesByIdsAsync(request.Items.Select(i=>i.ProductId), ct);
+        foreach (var item in request.Items)
+            if (products.All(p => p.Id != item.ProductId))
+                throw new NotFoundException($"Product {item.ProductId} not found");
+        if(products.Any(p=>!p.IsAvailable || p.IsArchived))
+            throw new ProductUnavailableException("One or more products are not available or archived.");
+        return products;
+    }
+    private async Task<PromoCode?> GetPromoCodeAsync(string? code, CancellationToken ct)
+    {
+        if(string.IsNullOrWhiteSpace(code))
+            return null;
+        var promo = await _promoCodeRepository.GetByCodeAsync(code, ct);
+        if(promo is null)
+            throw new PromoCodeException("PROMO_NOT_FOUND");
+        if(promo.ValidTo.ToDateTime(TimeOnly.MinValue) < DateTimeOffset.UtcNow)
+            throw new PromoCodeException("PROMO_EXPIRED");
+       if(promo.CurrentUses >= promo.MaxUses)
+            throw new PromoCodeException("PROMO_MAX_USES");
+        return promo;
+    }
+    private Dictionary<Guid, decimal> CalculateRequiredIngredients(PlaceOrderRequest request,List<Product> products)
+    {
+        var required = new Dictionary<Guid, decimal>();
+        foreach(var item in request.Items)
+        {
+            var product = products.First(p=>p.Id==item.ProductId);
+            foreach(var ingredient in product.ProductIngredients)
+            {
+                var needed = ingredient.Quantity * item.Quantity;
+                if(required.ContainsKey(ingredient.IngredientId))
+                    required[ingredient.IngredientId]+=needed;
+                else
+                    required[ingredient.IngredientId]=needed;
+            }
+        }
+        return required;
+    }
+    private void CheckStock(Dictionary<Guid, decimal> required, List<Product> products)
+    {
+        var deficits = new List<InsufficientStockItem>();
+        foreach(var (requiredId, neededQuantity) in required)
+        {
+            var ingredient = products.SelectMany(p=>p.ProductIngredients).First(pi=>pi.IngredientId==requiredId).Ingredient;
+            if(ingredient.StockQuantity<neededQuantity)
+                deficits.Add(new InsufficientStockItem(ingredient.Id, ingredient.Name, neededQuantity, ingredient.StockQuantity));
+        }
+        if(deficits.Any())
+            throw new InsufficientStockException(deficits);
+    }
+    private(decimal total, decimal discount, decimal final) CalculatePricing(PlaceOrderRequest request, 
+        List<Product> products, PromoCode? promo)
+    {
+        decimal total = 0m;
+        decimal discount = 0m;
+        foreach(var item in request.Items)
+            total+=products.First(p=>p.Id==item.ProductId).Price * item.Quantity;
+        if(promo is not null)
+            discount = total * promo.DiscountPercent/100m;
+        return (total,discount,total-discount);
+    }
+    private DateTimeOffset CalculateEstimatedReady(List<Product> products)=> DateTimeOffset.UtcNow + TimeSpan.FromMinutes(products.Max(p => p.PrepTimeMinutes));
+    private void UpdateStock(List<Product> products, PlaceOrderRequest request)
+    {
+        foreach(var item in request.Items)
+        {
+            var product = products.First(p=>p.Id==item.ProductId);
+            foreach(var ingredient in product.ProductIngredients)
+                ingredient.Ingredient.StockQuantity -= ingredient.Quantity * item.Quantity;
+        }
+    }
+    private async Task<Order> PersistOrderAsync(
+        PlaceOrderRequest request,
+        List<Product> products,
+        PromoCode? promo,
+        decimal total,
+        decimal discount,
+        decimal final,
+        DateTimeOffset estimatedReady,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            await _unitOfWork.BeginTransactionAsync(ct);
+            var order = new Order
+            {
+                Id=Guid.NewGuid(),
+                Status = OrderStatus.New,
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow,
+                TotalPrice = total,
+                DiscountAmount = discount,
+                FinalPrice = final,
+                EstimatedReadyAt = estimatedReady,
+                CustomerName = request.CustomerName,
+                CustomerPhone = request.CustomerPhone,
+                CustomerEmail = request.CustomerEmail,
+                PromoCode = promo
+            };
+            order.Items = request.Items.Select(item => new OrderItem
+            {
+                Id = Guid.NewGuid(),
+                OrderId = order.Id,
+                ProductId = item.ProductId,
+                Quantity = item.Quantity,
+                PriceAtOrder = products.First(p=>p.Id==item.ProductId).Price
+            }).ToList();
+            await _orderRepository.AddAsync(order,ct);
+            UpdateStock(products,request);
+            if(promo is not null)
+                promo.CurrentUses++;
+            await _unitOfWork.SaveChangesAsync(ct);
+            await _unitOfWork.CommitAsync(ct);
+            return order;
+        }
+        catch
+        {
+            await _unitOfWork.RollbackAsync(ct);
+            throw;
+        }
+    }
+    private OrderResponse MapToResponse(Order order)
+    {
+        return new OrderResponse
+        {
+            Id = order.Id,
+            CustomerName = order.CustomerName,
+            CustomerPhone = order.CustomerPhone,
+            CustomerEmail = order.CustomerEmail,
+            Status = order.Status.ToString(),
+            TotalPrice = order.TotalPrice,
+            DiscountAmount = order.DiscountAmount,
+            FinalPrice = order.FinalPrice,
+            EstimatedReadyAt = order.EstimatedReadyAt,
+            CreatedAt = order.CreatedAt,
+            PromoCode = order.PromoCode?.Code,
+            Items = order.Items.Select(item => new OrderItemResponse
+            {
+                ProductId = item.ProductId,
+                ProductName = item.Product.Name,
+                Quantity = item.Quantity,
+                PriceAtOrder = item.PriceAtOrder
+            }).ToList()
+        };
+    }
+    public async Task<OrderResponse> PlaceOrderAsync(PlaceOrderRequest request, 
+        CancellationToken ct = default)
+    {
+        ValidateRequest(request);
+        var products = await LoadAndValidateProductsAsync(request, ct);
+        var required = CalculateRequiredIngredients(request, products);
+        CheckStock(required, products);
+        var promo = await GetPromoCodeAsync(request.PromoCode,ct);
+        var (total, discount, final) = CalculatePricing(request, products, promo);
+        var estimatedReady = CalculateEstimatedReady(products);
+        var order = await PersistOrderAsync(request, products, promo, total, discount, final, estimatedReady, ct);
+        return MapToResponse(order);
+    }
+}

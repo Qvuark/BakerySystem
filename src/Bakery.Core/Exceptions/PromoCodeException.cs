@@ -1,12 +1,6 @@
 namespace Bakery.Core.Exceptions;
 
-public class PromoCodeException : DomainException
+public class PromoCodeException(string code) : DomainException(code)
 {
-    public string Code { get; }
-
-    public PromoCodeException(string code, string message)
-        : base(message)
-    {
-        Code = code;
-    }
+    public string Code { get; } = code;
 }

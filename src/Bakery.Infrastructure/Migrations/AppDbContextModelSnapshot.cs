@@ -152,6 +152,10 @@ namespace Bakery.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("CustomerEmail")
+                        .HasColumnType("text")
+                        .HasColumnName("customer_email");
+
                     b.Property<string>("CustomerName")
                         .IsRequired()
                         .HasMaxLength(255)

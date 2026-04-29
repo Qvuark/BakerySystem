@@ -12,8 +12,5 @@ public class InsufficientStockException : DomainException
     public List<InsufficientStockItem> Items { get; }
 
     public InsufficientStockException(List<InsufficientStockItem> items)
-        : base("Insufficient stock for some ingredients")
-    {
-        Items = items;
-    }
+        : base("Insufficient stock for some ingredients") => Items = items;
 }

@@ -36,5 +36,13 @@ public class ProductRepository : IProductRepository
                 .ThenInclude(pi => pi.Ingredient)
             .FirstOrDefaultAsync(p => p.Id == id && !p.IsArchived, ct);
     }
-    public void RemoveRecipeItem(ProductIngredient item) => _context.Remove(item);    
+    public void RemoveRecipeItem(ProductIngredient item) => _context.Remove(item);
+
+    public async Task<List<Product>> GetWithRecipesByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        return await _context.Products.Where(p=>ids.Contains(p.Id))
+            .Include(p=>p.ProductIngredients)
+                .ThenInclude(pi=>pi.Ingredient)
+            .ToListAsync(ct);
+    }
 }

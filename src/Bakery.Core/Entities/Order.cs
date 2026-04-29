@@ -12,6 +12,7 @@ public class Order
     public decimal DiscountAmount { get; set; }
     public decimal FinalPrice { get; set; }
     public Guid? PromoCodeId { get; set; }
+    public string? CustomerEmail { get; set; }
     public DateTimeOffset EstimatedReadyAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
