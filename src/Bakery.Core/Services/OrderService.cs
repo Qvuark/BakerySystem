@@ -14,8 +14,10 @@ public class OrderService : IOrderService
     private readonly IInventoryAuditLogRepository _inventoryAuditLogRepository;
     private readonly IPromoCodeRepository _promoCodeRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IInventoryService _inventoryService;
 
     public OrderService(
+        IInventoryService inventoryService,
         IOrderRepository orderRepository,
         IProductRepository productRepository,
         IInventoryAuditLogRepository inventoryAuditLogRepository,
@@ -23,6 +25,7 @@ public class OrderService : IOrderService
         IUnitOfWork unitOfWork
     )
     {
+        _inventoryService = inventoryService;
         _orderRepository = orderRepository;
         _productRepository = productRepository;
         _inventoryAuditLogRepository = inventoryAuditLogRepository;
@@ -102,14 +105,32 @@ public class OrderService : IOrderService
         return (total,discount,total-discount);
     }
     private DateTimeOffset CalculateEstimatedReady(List<Product> products)=> DateTimeOffset.UtcNow + TimeSpan.FromMinutes(products.Max(p => p.PrepTimeMinutes));
-    private void UpdateStock(List<Product> products, PlaceOrderRequest request)
+    private List<InventoryAuditLog> AdjustStock(IEnumerable<OrderItem> items,
+        decimal direction, AuditOperation operation, Guid orderId)
     {
-        foreach(var item in request.Items)
+        var logs = new List<InventoryAuditLog>();
+        foreach (var item in items)
         {
-            var product = products.First(p=>p.Id==item.ProductId);
-            foreach(var ingredient in product.ProductIngredients)
-                ingredient.Ingredient.StockQuantity -= ingredient.Quantity * item.Quantity;
+            foreach (var pi in item.Product.ProductIngredients)
+            {
+                var delta = pi.Quantity * item.Quantity * direction;
+                var before = pi.Ingredient.StockQuantity;
+                pi.Ingredient.StockQuantity += delta;
+                var after = pi.Ingredient.StockQuantity;
+                logs.Add(new InventoryAuditLog
+                {
+                    Id = Guid.NewGuid(),
+                    IngredientId = pi.IngredientId,
+                    Operation = operation,
+                    QuantityDelta = delta,
+                    StockBefore = before,
+                    StockAfter = after,
+                    OrderId = orderId,
+                    CreatedAt = DateTimeOffset.UtcNow
+                });
+            }
         }
+        return logs;
     }
     private async Task<Order> PersistOrderAsync(
         PlaceOrderRequest request,
@@ -146,10 +167,13 @@ public class OrderService : IOrderService
                 OrderId = order.Id,
                 ProductId = item.ProductId,
                 Quantity = item.Quantity,
-                PriceAtOrder = products.First(p=>p.Id==item.ProductId).Price
+                PriceAtOrder = products.First(p=>p.Id==item.ProductId).Price,
+                Product = products.First(p=>p.Id==item.ProductId)
             }).ToList();
             await _orderRepository.AddAsync(order,ct);
-            UpdateStock(products,request);
+            var logs = AdjustStock(order.Items, -1m, AuditOperation.WriteOff, order.Id);
+            await _inventoryAuditLogRepository.AddRangeAsync(logs,ct);
+            await _inventoryService.RecalculateAvailabilityAsync(products.SelectMany(p=>p.ProductIngredients).Select(pi=>pi.IngredientId),ct);
             if(promo is not null)
                 promo.CurrentUses++;
             await _unitOfWork.SaveChangesAsync(ct);
@@ -201,7 +225,7 @@ public class OrderService : IOrderService
     }
     public async Task<PagedResult<OrderResponse>> GetOrdersAsync(OrderFilter filter, CancellationToken ct = default)
     {
-        var paged = await _orderRepository.GetFilteredAsync(filter);
+        var paged = await _orderRepository.GetFilteredAsync(filter,ct);
         var items = paged.Items.Select(MapToResponse).ToList();
         return new PagedResult<OrderResponse>(paged.Total, paged.Page, paged.PageSize, items);
     }
@@ -245,11 +269,10 @@ public class OrderService : IOrderService
         {
             order.Status = OrderStatus.Cancelled;
             order.UpdatedAt = DateTimeOffset.UtcNow;
-            foreach(var item in order.Items)
-            {
-                foreach(var ingredient in item.Product.ProductIngredients)
-                    ingredient.Ingredient.StockQuantity += ingredient.Quantity * item.Quantity;
-            }
+            var logs = AdjustStock(order.Items, 1m, AuditOperation.Return, order.Id);
+            await _inventoryAuditLogRepository.AddRangeAsync(logs, ct);
+            await _inventoryService.RecalculateAvailabilityAsync(order.Items.SelectMany(i =>                              
+                i.Product.ProductIngredients).Select(pi =>pi.IngredientId),ct);
             if(order.PromoCode is not null)
                 order.PromoCode.CurrentUses--;
             await _unitOfWork.SaveChangesAsync(ct);

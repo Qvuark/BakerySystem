@@ -1,3 +1,4 @@
+using System.Reflection.Metadata;
 using Bakery.Core.Entities;
 
 namespace Bakery.Core.Interfaces.Repositories;
@@ -10,4 +11,5 @@ public interface IProductRepository
     Task<Product?> GetByIdWithRecipeAsync(Guid id, CancellationToken ct = default);
     void RemoveRecipeItem(ProductIngredient item);
     Task<List<Product>> GetWithRecipesByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default);
+    Task<List<Product>> GetByIngredientIdsWithRecipesAsync(IEnumerable<Guid> ingredientIds, CancellationToken ct = default);
 }

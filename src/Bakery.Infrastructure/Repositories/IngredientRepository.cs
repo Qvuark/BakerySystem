@@ -20,7 +20,10 @@ public class IngredientRepository : IIngredientRepository
     {
         return await _context.Ingredients.FirstOrDefaultAsync(i => i.Id == id, ct);
     }
-
+    public async Task<List<Ingredient>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        return await _context.Ingredients.Where(i => ids.Contains(i.Id)).ToListAsync(ct);
+    }
     public async Task AddAsync(Ingredient ingredient, CancellationToken ct = default)
     {
         await _context.Ingredients.AddAsync(ingredient, ct);

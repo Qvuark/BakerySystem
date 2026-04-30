@@ -54,6 +54,8 @@ public class OrderRepository : IOrderRepository
         var total = await query.CountAsync(ct);
 
         var items = await query
+            .Include(o => o.Items)
+                .ThenInclude(i => i.Product)
             .OrderByDescending(o => o.CreatedAt)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)

@@ -20,7 +20,7 @@
 - [x] Phase 2 — Shared infrastructure (exceptions, IUnitOfWork, middleware)
 - [x] Phase 3 — Catalog CRUD (products, ingredients, рецептури, cost, low-stock)
 - [x] Phase 4 — PlaceOrder (перевірка залишків + списання в транзакції)
-- [ ] Phase 5 — Order management (статуси + відміна)
+- [x] Phase 5 — Order management (статуси + відміна)
 - [ ] Phase 6 — Inventory (supply + audit log)
 - [ ] Phase 7 — Промокоди + інтеграція в PlaceOrder
 - [ ] Phase 8 — SignalR real-time

@@ -45,4 +45,13 @@ public class ProductRepository : IProductRepository
                 .ThenInclude(pi=>pi.Ingredient)
             .ToListAsync(ct);
     }
+    public async Task<List<Product>> GetByIngredientIdsWithRecipesAsync(IEnumerable<Guid> ingredientsIds, CancellationToken ct = default)
+    {
+        return await _context.Products
+            .Where(p=>p.ProductIngredients
+                .Any(pi=>ingredientsIds.Contains(pi.IngredientId)))
+            .Include(p=>p.ProductIngredients)
+                .ThenInclude(pi=>pi.Ingredient)
+            .ToListAsync(ct);
+    }
 }
