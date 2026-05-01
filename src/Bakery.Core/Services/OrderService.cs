@@ -11,26 +11,29 @@ public class OrderService : IOrderService
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
-    private readonly IInventoryAuditLogRepository _inventoryAuditLogRepository;
     private readonly IPromoCodeRepository _promoCodeRepository;
+    private readonly IInventoryAuditLogRepository _inventoryAuditLogRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IInventoryService _inventoryService;
+    private readonly IPromoCodeService _promoCodeService;
 
     public OrderService(
         IInventoryService inventoryService,
+        IPromoCodeService promoCodeService,
         IOrderRepository orderRepository,
+        IPromoCodeRepository promoCodeRepository,
         IProductRepository productRepository,
         IInventoryAuditLogRepository inventoryAuditLogRepository,
-        IPromoCodeRepository promoCodeRepository,
         IUnitOfWork unitOfWork
     )
     {
         _inventoryService = inventoryService;
         _orderRepository = orderRepository;
         _productRepository = productRepository;
-        _inventoryAuditLogRepository = inventoryAuditLogRepository;
         _promoCodeRepository = promoCodeRepository;
+        _inventoryAuditLogRepository = inventoryAuditLogRepository;
         _unitOfWork = unitOfWork;
+        _promoCodeService = promoCodeService;
     }
     private void ValidateRequest(PlaceOrderRequest request)
     {
@@ -55,14 +58,10 @@ public class OrderService : IOrderService
     {
         if(string.IsNullOrWhiteSpace(code))
             return null;
-        var promo = await _promoCodeRepository.GetByCodeAsync(code, ct);
-        if(promo is null)
-            throw new PromoCodeException("PROMO_NOT_FOUND");
-        if(promo.ValidTo.ToDateTime(TimeOnly.MinValue) < DateTimeOffset.UtcNow)
-            throw new PromoCodeException("PROMO_EXPIRED");
-       if(promo.CurrentUses >= promo.MaxUses)
-            throw new PromoCodeException("PROMO_MAX_USES");
-        return promo;
+        var result = await _promoCodeService.ValidateAsync(code,ct);
+        if(!result.IsValid)
+            throw new PromoCodeException(result.ErrorCode!);
+        return await _promoCodeRepository.GetByCodeAsync(code, ct);
     }
     private Dictionary<Guid, decimal> CalculateRequiredIngredients(PlaceOrderRequest request,List<Product> products)
     {

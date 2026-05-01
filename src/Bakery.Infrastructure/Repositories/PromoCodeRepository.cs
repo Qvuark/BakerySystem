@@ -5,12 +5,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Bakery.Infrastructure.Repositories;
 
-public class PromoCodeRepository : IPromoCodeRepository
+public class PromoCodeRepository(AppDbContext context) : IPromoCodeRepository
 {
-    private readonly AppDbContext _context;
-
-    public PromoCodeRepository(AppDbContext context) => _context = context;
-
     public async Task<PromoCode?> GetByCodeAsync(string code, CancellationToken ct = default) =>
-        await _context.PromoCodes.FirstOrDefaultAsync(p => p.Code.ToLower() == code.ToLower(), ct);
+        await context.PromoCodes.FirstOrDefaultAsync(p => p.Code.ToLower() == code.ToLower(), ct);
+    public async Task<PromoCode?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        await context.PromoCodes.FirstOrDefaultAsync(p => p.Id == id, ct);
+    public async Task AddAsync(PromoCode promoCode, CancellationToken ct = default) =>
+        await context.PromoCodes.AddAsync(promoCode, ct);
+    public void Delete(PromoCode promoCode) => context.PromoCodes.Remove(promoCode);
+    public async Task<bool> IsCodeUniqueAsync(string code, CancellationToken ct = default) =>
+        !await context.PromoCodes.AnyAsync(p => p.Code.ToLower() == code.ToLower(), ct);
+    public async Task<List<PromoCode>> GetAllAsync(CancellationToken ct = default) =>
+        await context.PromoCodes.ToListAsync(ct);
 }

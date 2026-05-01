@@ -21,7 +21,7 @@
 - [x] Phase 3 — Catalog CRUD (products, ingredients, рецептури, cost, low-stock)
 - [x] Phase 4 — PlaceOrder (перевірка залишків + списання в транзакції)
 - [x] Phase 5 — Order management (статуси + відміна)
-- [ ] Phase 6 — Inventory (supply + audit log)
+- [x] Phase 6 — Inventory (supply + audit log)
 - [ ] Phase 7 — Промокоди + інтеграція в PlaceOrder
 - [ ] Phase 8 — SignalR real-time
 - [ ] Phase 9 — Background job + Rate limiting + Serilog + Health
