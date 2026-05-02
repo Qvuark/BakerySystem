@@ -7,6 +7,8 @@ using Bakery.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Bakery.Infrastructure.Messaging;
+
 
 public static class DependencyInjection
 {
@@ -22,6 +24,10 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IInventoryAuditLogRepository, InventoryAuditLogRepository>();
         services.AddScoped<IPromoCodeRepository, PromoCodeRepository>();
+        services.Configure<KafkaSettings>(configuration.GetSection("Kafka"));
+        services.AddScoped<IOrderNotificationService, KafkaOrderNotificationService>();
+        services.AddHostedService<KafkaOrderEventConsumer>();
+
         return services;
     }
 }

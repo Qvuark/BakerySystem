@@ -5,6 +5,8 @@ using Bakery.Core.Exceptions;
 using Bakery.Core.Interfaces;
 using Bakery.Core.Interfaces.Repositories;
 using Bakery.Core.Enums;
+
+
 namespace Bakery.Core.Services;
 
 public class OrderService : IOrderService
@@ -16,6 +18,7 @@ public class OrderService : IOrderService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IInventoryService _inventoryService;
     private readonly IPromoCodeService _promoCodeService;
+    private readonly IOrderNotificationService _notificationService;
 
     public OrderService(
         IInventoryService inventoryService,
@@ -24,7 +27,8 @@ public class OrderService : IOrderService
         IPromoCodeRepository promoCodeRepository,
         IProductRepository productRepository,
         IInventoryAuditLogRepository inventoryAuditLogRepository,
-        IUnitOfWork unitOfWork
+        IUnitOfWork unitOfWork,
+        IOrderNotificationService notificationService
     )
     {
         _inventoryService = inventoryService;
@@ -34,6 +38,7 @@ public class OrderService : IOrderService
         _inventoryAuditLogRepository = inventoryAuditLogRepository;
         _unitOfWork = unitOfWork;
         _promoCodeService = promoCodeService;
+        _notificationService = notificationService;
     }
     private void ValidateRequest(PlaceOrderRequest request)
     {
@@ -209,8 +214,7 @@ public class OrderService : IOrderService
             }).ToList()
         };
     }
-    public async Task<OrderResponse> PlaceOrderAsync(PlaceOrderRequest request, 
-        CancellationToken ct = default)
+    public async Task<OrderResponse> PlaceOrderAsync(PlaceOrderRequest request, CancellationToken ct = default)
     {
         ValidateRequest(request);
         var products = await LoadAndValidateProductsAsync(request, ct);
@@ -220,6 +224,7 @@ public class OrderService : IOrderService
         var (total, discount, final) = CalculatePricing(request, products, promo);
         var estimatedReady = CalculateEstimatedReady(products);
         var order = await PersistOrderAsync(request, products, promo, total, discount, final, estimatedReady, ct);
+        await _notificationService.NotifyOrderCreatedAsync(order, ct);
         return MapToResponse(order);
     }
     public async Task<PagedResult<OrderResponse>> GetOrdersAsync(OrderFilter filter, CancellationToken ct = default)
@@ -249,10 +254,11 @@ public class OrderService : IOrderService
         };
         if (!allowedTransitions.TryGetValue(order.Status, out var allowed) || !allowed.Contains(newStatus))
             throw new InvalidStatusTransitionException(order.Status,newStatus);
-
+        var oldStatus = order.Status;
         order.Status = newStatus;
         order.UpdatedAt = DateTimeOffset.UtcNow;
         await _unitOfWork.SaveChangesAsync(ct);
+        await _notificationService.NotifyOrderStatusChangedAsync(id, oldStatus, newStatus, ct);
         return MapToResponse(order);
     }
     public async Task<OrderResponse> CancelOrderAsync(Guid id, CancellationToken ct = default)
@@ -276,13 +282,14 @@ public class OrderService : IOrderService
                 order.PromoCode.CurrentUses--;
             await _unitOfWork.SaveChangesAsync(ct);
             await _unitOfWork.CommitAsync(ct);
-            return MapToResponse(order);
         }
         catch
         {
             await _unitOfWork.RollbackAsync(ct);
             throw;
         }
+        await _notificationService.NotifyOrderStatusChangedAsync(id, OrderStatus.New, OrderStatus.Cancelled, ct);
+        return MapToResponse(order);
     }
     
 }
