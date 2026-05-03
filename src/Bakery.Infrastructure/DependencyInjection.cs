@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Bakery.Infrastructure.Messaging;
-
+using Bakery.Infrastructure.BackgroundJobs;
 
 public static class DependencyInjection
 {
@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.Configure<KafkaSettings>(configuration.GetSection("Kafka"));
         services.AddScoped<IOrderNotificationService, KafkaOrderNotificationService>();
         services.AddHostedService<KafkaOrderEventConsumer>();
+        services.AddHostedService<OrderAutoCancellationService>();
 
         return services;
     }

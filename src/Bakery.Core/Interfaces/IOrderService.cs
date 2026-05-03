@@ -10,5 +10,5 @@ public interface IOrderService
     Task<OrderResponse> GetOrderByIdAsync(Guid id, CancellationToken ct = default);
     Task<OrderResponse> ChangeStatusAsync(Guid id, ChangeStatusRequest request, CancellationToken ct = default);
     Task<OrderResponse> CancelOrderAsync(Guid id, CancellationToken ct = default);
-    
+    Task AutoCancelAsync(Guid id, CancellationToken ct = default);
 }

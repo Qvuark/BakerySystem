@@ -63,4 +63,15 @@ public class OrderRepository : IOrderRepository
 
         return new PagedResult<Order>(total, filter.Page, filter.PageSize, items);
     }
+    public async Task<List<Order>> GetStaleNewOrdersAsync(DateTimeOffset olderThan, CancellationToken ct = default)
+    {
+        return await _context.Orders
+            .Include(o => o.Items)
+                .ThenInclude(i => i.Product)
+                    .ThenInclude(p => p.ProductIngredients)
+                        .ThenInclude(pi => pi.Ingredient)
+            .Include(o => o.PromoCode)
+            .Where(o => o.Status == OrderStatus.New && o.CreatedAt < olderThan)
+            .ToListAsync(ct);
+    }
 }

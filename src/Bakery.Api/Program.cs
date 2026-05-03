@@ -4,9 +4,13 @@ using Bakery.Infrastructure;
 using Bakery.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Bakery.Infrastructure.Hubs;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Host.UseSerilog((ctx, config) => config.ReadFrom.Configuration(ctx.Configuration));
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -28,6 +32,24 @@ builder.Services.AddCors(options =>
               .AllowCredentials();
     });
 });
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddSlidingWindowLimiter("place-order", opt =>
+    {
+        opt.PermitLimit = 5;
+        opt.Window = TimeSpan.FromSeconds(60);
+        opt.SegmentsPerWindow = 3;
+        opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        opt.QueueLimit = 0;
+    });
+    options.RejectionStatusCode = 429;
+});
+builder.Services.AddHealthChecks()
+    .AddNpgSql(builder.Configuration.GetConnectionString("DefaultConnection")!)
+    .AddKafka(new Confluent.Kafka.ProducerConfig
+{
+    BootstrapServers = builder.Configuration["Kafka:BootstrapServers"] 
+});
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
@@ -39,6 +61,8 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseCors("FrontendPolicy"); 
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseRateLimiter();
 app.MapControllers();
 app.MapHub<OrderHub>("/hubs/orders");
+app.MapHealthChecks("/health");
 app.Run();

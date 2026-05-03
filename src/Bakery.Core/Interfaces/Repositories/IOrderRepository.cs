@@ -9,4 +9,6 @@ public interface IOrderRepository
     Task<Order?> GetByIdWithItemsAsync(Guid id, CancellationToken ct = default);
     Task<PagedResult<Order>> GetFilteredAsync(OrderFilter filter, CancellationToken ct = default);
     Task<Order?> GetByIdWithEverythingAsync(Guid id, CancellationToken ct = default);
+    Task<List<Order>> GetStaleNewOrdersAsync(DateTimeOffset olderThan,CancellationToken ct = default);
+    
 }

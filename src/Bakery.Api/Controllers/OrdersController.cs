@@ -1,6 +1,7 @@
 using Bakery.Core.DTOs.Orders;
 using Bakery.Core.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Bakery.Api.Controllers;
 
@@ -16,6 +17,7 @@ public class OrdersController : ControllerBase
     }
 
     [HttpPost]
+    [EnableRateLimiting("place-order")]
     public async Task<IActionResult> PlaceOrderAsync([FromBody] PlaceOrderRequest request, CancellationToken ct = default)
     {
         var response = await _orderService.PlaceOrderAsync(request, ct);
@@ -40,6 +42,7 @@ public class OrdersController : ControllerBase
         return Ok(response);
     }
     [HttpPost("{id:guid}/cancel")]
+    [EnableRateLimiting("place-order")]
     public async Task<IActionResult> CancelOrderAsync(Guid id, CancellationToken ct = default)
     {
         var response = await _orderService.CancelOrderAsync(id, ct);

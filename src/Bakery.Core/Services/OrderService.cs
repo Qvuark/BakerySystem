@@ -291,5 +291,31 @@ public class OrderService : IOrderService
         await _notificationService.NotifyOrderStatusChangedAsync(id, OrderStatus.New, OrderStatus.Cancelled, ct);
         return MapToResponse(order);
     }
+    public async Task AutoCancelAsync(Guid id, CancellationToken ct = default)
+    {
+        var order = await _orderRepository.GetByIdWithEverythingAsync(id, ct);
+        if(order is null || order.Status != OrderStatus.New)
+            return;
+        try
+        {
+            await _unitOfWork.BeginTransactionAsync(ct);
+            order.Status = OrderStatus.AutoCancelled;
+            order.UpdatedAt = DateTimeOffset.UtcNow;
+            var logs = AdjustStock(order.Items, 1m, AuditOperation.Return, order.Id);
+            await _inventoryAuditLogRepository.AddRangeAsync(logs, ct);
+            await _inventoryService.RecalculateAvailabilityAsync(order.Items.SelectMany(i =>
+            i.Product.ProductIngredients).Select(pi => pi.IngredientId), ct);
+            if(order.PromoCode is not null)
+                order.PromoCode.CurrentUses--;
+            await _unitOfWork.SaveChangesAsync(ct);
+            await _unitOfWork.CommitAsync(ct);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackAsync(ct);
+            throw;
+        }
+        await _notificationService.NotifyOrderStatusChangedAsync(id, OrderStatus.New, OrderStatus.AutoCancelled, ct);
+    }
     
 }
