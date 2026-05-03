@@ -11,6 +11,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bakery.Core", "src\Bakery.C
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bakery.Infrastructure", "src\Bakery.Infrastructure\Bakery.Infrastructure.csproj", "{5C91E7F2-E2BD-48F8-A0C4-71C91F3C62E7}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{8199FBA8-F68E-4685-B6C3-FD729EAA41BF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bakery.Tests", "tests\Bakery.Tests\Bakery.Tests.csproj", "{9494DC39-5570-4D72-923C-365DBC02F8EA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,10 +36,15 @@ Global
 		{5C91E7F2-E2BD-48F8-A0C4-71C91F3C62E7}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5C91E7F2-E2BD-48F8-A0C4-71C91F3C62E7}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5C91E7F2-E2BD-48F8-A0C4-71C91F3C62E7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9494DC39-5570-4D72-923C-365DBC02F8EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9494DC39-5570-4D72-923C-365DBC02F8EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9494DC39-5570-4D72-923C-365DBC02F8EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9494DC39-5570-4D72-923C-365DBC02F8EA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{B9F419ED-B6B9-409A-B860-C252B5A4FA35} = {353F1489-1222-443F-A13E-EA49C0CEB021}
 		{2096B5C7-499A-46E0-8B7F-7CE130F25EC9} = {353F1489-1222-443F-A13E-EA49C0CEB021}
 		{5C91E7F2-E2BD-48F8-A0C4-71C91F3C62E7} = {353F1489-1222-443F-A13E-EA49C0CEB021}
+		{9494DC39-5570-4D72-923C-365DBC02F8EA} = {8199FBA8-F68E-4685-B6C3-FD729EAA41BF}
 	EndGlobalSection
 EndGlobal
