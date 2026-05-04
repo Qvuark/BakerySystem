@@ -32,6 +32,7 @@ public class ProductService : IProductService
             PrepTimeMinutes = p.PrepTimeMinutes,
             IsAvailable = p.IsAvailable,
             IsArchived = p.IsArchived,
+            ImageUrl = p.ImageUrl,
             CreatedAt = p.CreatedAt,
         }).ToList();
     }
@@ -50,6 +51,7 @@ public class ProductService : IProductService
             PrepTimeMinutes = product.PrepTimeMinutes,
             IsAvailable = product.IsAvailable,
             IsArchived = product.IsArchived,
+            ImageUrl = product.ImageUrl,
             CreatedAt = product.CreatedAt,
         };
     }
@@ -79,6 +81,7 @@ public class ProductService : IProductService
             PrepTimeMinutes = product.PrepTimeMinutes,
             IsAvailable = product.IsAvailable,
             IsArchived = product.IsArchived,
+            ImageUrl = product.ImageUrl,
             CreatedAt = product.CreatedAt,
         };
     }
@@ -103,6 +106,7 @@ public class ProductService : IProductService
             PrepTimeMinutes = product.PrepTimeMinutes,
             IsAvailable = product.IsAvailable,
             IsArchived = product.IsArchived,
+            ImageUrl = product.ImageUrl,
             CreatedAt = product.CreatedAt,
         };
     }
@@ -185,7 +189,7 @@ public class ProductService : IProductService
         }).ToList();
     }
 
-    public async Task DeleteRecipeItemAsync(Guid productId, Guid ingredientId, CancellationToken ct = default) 
+    public async Task DeleteRecipeItemAsync(Guid productId, Guid ingredientId, CancellationToken ct = default)
     {
         var product = await _productRepository.GetByIdWithRecipeAsync(productId, ct);
         if (product is null)
@@ -195,5 +199,27 @@ public class ProductService : IProductService
             throw new NotFoundException($"Ingredient {ingredientId} not found");
         _productRepository.RemoveRecipeItem(existing);
         await _unitOfWork.SaveChangesAsync(ct);
+    }
+
+    public async Task<ProductResponse> UpdateImageUrlAsync(Guid id, string imageUrl, CancellationToken ct = default)
+    {
+        var product = await _productRepository.GetByIdAsync(id, ct);
+        if (product is null)
+            throw new NotFoundException($"Product {id} not found");
+        product.ImageUrl = imageUrl;
+        product.UpdatedAt = DateTimeOffset.UtcNow;
+        await _unitOfWork.SaveChangesAsync(ct);
+        return new ProductResponse
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Description = product.Description,
+            Price = product.Price,
+            PrepTimeMinutes = product.PrepTimeMinutes,
+            IsAvailable = product.IsAvailable,
+            IsArchived = product.IsArchived,
+            ImageUrl = product.ImageUrl,
+            CreatedAt = product.CreatedAt,
+        };
     }
 }

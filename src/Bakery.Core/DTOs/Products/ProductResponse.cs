@@ -9,5 +9,6 @@ public class ProductResponse
     public int PrepTimeMinutes { get; set; }
     public bool IsAvailable { get; set; }
     public bool IsArchived { get; set; }
+    public string? ImageUrl { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }

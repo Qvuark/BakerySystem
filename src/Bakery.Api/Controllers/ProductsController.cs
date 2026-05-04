@@ -6,8 +6,9 @@ namespace Bakery.Api.Controllers;
 
 [ApiController]
 [Route("api/products")]
-public class ProductsController(IProductService productService) : ControllerBase
+public class ProductsController(IProductService productService, IWebHostEnvironment env) : ControllerBase
 {
+    private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
     [HttpGet]
     public async Task<IActionResult> GetAllAsync(
         [FromQuery] bool? isAvailable = null,
@@ -79,5 +80,28 @@ public class ProductsController(IProductService productService) : ControllerBase
     {
         await productService.DeleteRecipeItemAsync(id, ingredientId, ct);
         return NoContent();
+    }
+
+    [HttpPost("{id}/image")]
+    public async Task<IActionResult> UploadImageAsync(Guid id, IFormFile file, CancellationToken ct = default)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(new { message = "No file provided." });
+
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!AllowedImageExtensions.Contains(ext))
+            return BadRequest(new { message = "Only .jpg, .jpeg, .png, .webp allowed." });
+
+        var uploadsDir = Path.Combine(env.WebRootPath, "images", "products");
+        Directory.CreateDirectory(uploadsDir);
+
+        var fileName = $"{id}{ext}";
+        var filePath = Path.Combine(uploadsDir, fileName);
+        await using var stream = System.IO.File.Create(filePath);
+        await file.CopyToAsync(stream, ct);
+
+        var imageUrl = $"/images/products/{fileName}";
+        var response = await productService.UpdateImageUrlAsync(id, imageUrl, ct);
+        return Ok(response);
     }
 }

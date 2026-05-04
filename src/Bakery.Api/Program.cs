@@ -62,6 +62,7 @@ app.UseCors("FrontendPolicy");
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseRateLimiter();
+app.UseStaticFiles();
 app.MapControllers();
 app.MapHub<OrderHub>("/hubs/orders");
 app.MapHealthChecks("/health");

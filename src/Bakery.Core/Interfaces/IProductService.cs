@@ -12,5 +12,6 @@ public interface IProductService
     Task<ProductCostResponse> GetCostAsync(Guid id, CancellationToken ct = default);
     Task<List<RecipeItemResponse>> GetRecipeAsync(Guid productId, CancellationToken ct = default);          
     Task<List<RecipeItemResponse>> UpsertRecipeItemAsync(Guid productId, AddRecipeItemRequest request, CancellationToken ct = default);
-    Task DeleteRecipeItemAsync(Guid productId, Guid ingredientId, CancellationToken ct = default);  
+    Task DeleteRecipeItemAsync(Guid productId, Guid ingredientId, CancellationToken ct = default);
+    Task<ProductResponse> UpdateImageUrlAsync(Guid id, string imageUrl, CancellationToken ct = default);
 }
