@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { CartItem, PromoValidationResult } from '../../types/api'
 
@@ -16,14 +17,23 @@ interface Props {
   children?: React.ReactNode
 }
 
+function isValidPhone(v: string): boolean {
+  const digits = v.replace(/\D/g, '')
+  return digits.length >= 7 && digits.length <= 15
+}
+
 export function Cart({
   cart, promo, customerName, customerPhone,
   onNameChange, onPhoneChange, onAdd, onRemove, onClear, onPlaceOrder, placing, children
 }: Props) {
+  const [phoneTouched, setPhoneTouched] = useState(false)
+
   const subtotal = cart.reduce((s, i) => s + i.product.price * i.quantity, 0)
   const discount = promo?.isValid && promo.discountPercent ? (subtotal * promo.discountPercent) / 100 : 0
   const total = subtotal - discount
   const isEmpty = cart.length === 0
+  const phoneError = phoneTouched && customerPhone.trim().length > 0 && !isValidPhone(customerPhone)
+  const canOrder = !placing && !isEmpty && customerName.trim().length > 0 && customerPhone.trim().length > 0 && isValidPhone(customerPhone)
 
   return (
     <div className="w-72 shrink-0 bg-white rounded-2xl shadow-sm border border-stone-100 p-5 self-start sticky top-24 flex flex-col gap-4">
@@ -117,28 +127,55 @@ export function Cart({
 
       {/* Customer form */}
       <div className="space-y-2">
-        <input
-          value={customerName}
-          onChange={e => onNameChange(e.target.value)}
-          placeholder="Ваше ім'я"
-          maxLength={50}
-          className="w-full px-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:border-amber-400 text-sm transition-colors"
-        />
-        <input
-          value={customerPhone}
-          onChange={e => onPhoneChange(e.target.value)}
-          placeholder="Номер телефону"
-          className="w-full px-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:border-amber-400 text-sm transition-colors"
-        />
+        <div className="relative">
+          <input
+            value={customerName}
+            onChange={e => onNameChange(e.target.value)}
+            placeholder="Ваше ім'я"
+            maxLength={50}
+            className="w-full px-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:border-amber-400 text-sm transition-colors pr-12"
+          />
+          {customerName.length > 0 && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-stone-300 pointer-events-none">
+              {customerName.length}/50
+            </span>
+          )}
+        </div>
+
+        <div>
+          <input
+            value={customerPhone}
+            onChange={e => { onPhoneChange(e.target.value); setPhoneTouched(true) }}
+            onBlur={() => setPhoneTouched(true)}
+            placeholder="Номер телефону"
+            type="tel"
+            className={`w-full px-3 py-2 rounded-xl border text-sm transition-colors focus:outline-none ${
+              phoneError
+                ? 'border-red-400 focus:border-red-400 bg-red-50'
+                : 'border-stone-200 focus:border-amber-400'
+            }`}
+          />
+          {phoneError && (
+            <p className="text-red-500 text-xs mt-1 pl-1">Введіть коректний номер телефону</p>
+          )}
+        </div>
       </div>
 
       <motion.button
-        whileTap={{ scale: 0.97 }}
+        whileTap={{ scale: canOrder ? 0.97 : 1 }}
         onClick={onPlaceOrder}
-        disabled={placing || isEmpty || !customerName.trim() || !customerPhone.trim()}
+        disabled={!canOrder}
         className="w-full bg-amber-500 hover:bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-xl transition-colors"
       >
-        {placing ? 'Оформлення...' : isEmpty ? 'Додайте страви' : `Замовити · ₴${total.toFixed(0)}`}
+        {placing
+          ? 'Оформлення...'
+          : isEmpty
+            ? 'Додайте страви'
+            : !customerName.trim() || !customerPhone.trim()
+              ? 'Заповніть дані'
+              : phoneError
+                ? 'Перевірте телефон'
+                : `Замовити · ₴${total.toFixed(0)}`}
       </motion.button>
     </div>
   )

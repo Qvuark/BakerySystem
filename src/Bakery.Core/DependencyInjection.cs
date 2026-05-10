@@ -8,6 +8,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddSingleton(TimeProvider.System);
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IIngredientService, IngredientService>();
         services.AddScoped<IInventoryService, InventoryService>();

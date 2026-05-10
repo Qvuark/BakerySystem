@@ -20,6 +20,14 @@ public class OrderServiceTests
     private readonly Mock<IInventoryService> _inventoryService = new();
     private readonly Mock<IPromoCodeService> _promoService = new();
     private readonly Mock<IOrderNotificationService> _notifications = new();
+    private readonly Mock<TimeProvider> _clock = new();
+
+    public OrderServiceTests()
+    {
+        // Monday 2024-01-08 10:00 UTC = 12:00 Kyiv — safely within business hours
+        _clock.Setup(c => c.GetUtcNow())
+              .Returns(new DateTimeOffset(2024, 1, 8, 10, 0, 0, TimeSpan.Zero));
+    }
 
     private OrderService CreateSut() => new(
         _inventoryService.Object,
@@ -29,7 +37,8 @@ public class OrderServiceTests
         _productRepo.Object,
         _auditRepo.Object,
         _uow.Object,
-        _notifications.Object
+        _notifications.Object,
+        _clock.Object
     );
 
     private void SetupUow()

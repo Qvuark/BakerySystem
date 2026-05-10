@@ -1,3 +1,4 @@
+using Bakery.Core.DTOs;
 using Bakery.Core.DTOs.Ingredients;
 using Bakery.Core.DTOs.Inventory;
 using Bakery.Core.Exceptions;
@@ -79,11 +80,11 @@ public class InventoryService(IIngredientRepository ingredientRepository,
             throw;
         }
     }
-    public async Task<List<AuditLogResponse>> GetAuditLogAsync(AuditLogFilter filter, 
+    public async Task<PagedResult<AuditLogResponse>> GetAuditLogAsync(AuditLogFilter filter,
         CancellationToken ct = default)
     {
-        var logs = await inventoryAuditLog.GetFilteredAsync(filter, ct);
-        return logs.Select(log=>new AuditLogResponse
+        var paged = await inventoryAuditLog.GetFilteredAsync(filter, ct);
+        var items = paged.Items.Select(log => new AuditLogResponse
         {
             Id = log.Id,
             IngredientId = log.IngredientId,
@@ -96,6 +97,7 @@ public class InventoryService(IIngredientRepository ingredientRepository,
             Note = log.Note,
             CreatedAt = log.CreatedAt
         }).ToList();
+        return new PagedResult<AuditLogResponse>(paged.Total, paged.Page, paged.PageSize, items);
     }
 
 }

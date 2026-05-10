@@ -20,6 +20,28 @@ export interface IngredientResponse {
   createdAt: string
 }
 
+export interface RecipeItemResponse {
+  ingredientId: string
+  ingredientName: string
+  quantity: number
+  unit: string
+}
+
+export interface CostItemDto {
+  ingredientName: string
+  quantity: number
+  unit: string
+  pricePerUnit: number
+  totalCost: number
+}
+
+export interface ProductCostResponse {
+  productId: string
+  productName: string
+  costPrice: number
+  items: CostItemDto[]
+}
+
 export interface OrderItemResponse {
   productId: string
   productName: string
@@ -85,6 +107,17 @@ export interface PromoValidationResult {
 export interface CartItem {
   product: ProductResponse
   quantity: number
+}
+
+export interface SupplyItemResponse {
+  ingredientId: string
+  name: string
+  stockBefore: number
+  stockAfter: number
+}
+
+export interface SupplyResponse {
+  items: SupplyItemResponse[]
 }
 
 export interface ApiError {

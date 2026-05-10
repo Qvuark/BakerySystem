@@ -5,10 +5,11 @@ import { ProductsTab } from '../features/dashboard/ProductsTab'
 import { IngredientsTab } from '../features/dashboard/IngredientsTab'
 import { AuditLogTab } from '../features/dashboard/AuditLogTab'
 import { PromoCodesTab } from '../features/dashboard/PromoCodesTab'
+import { HistoryTab } from '../features/dashboard/HistoryTab'
 import { ToastContainer } from '../components/Toast'
 import { useToast } from '../hooks/useToast'
 
-type Tab = 'orders' | 'products' | 'ingredients' | 'audit' | 'promos'
+type Tab = 'orders' | 'products' | 'ingredients' | 'audit' | 'promos' | 'history'
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'orders', label: 'Orders', icon: '📋' },
@@ -16,6 +17,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'ingredients', label: 'Ingredients', icon: '🌾' },
   { id: 'audit', label: 'Audit Log', icon: '📊' },
   { id: 'promos', label: 'Promo Codes', icon: '🎫' },
+  { id: 'history', label: 'History', icon: '🕓' },
 ]
 
 export function DashboardPage() {
@@ -64,6 +66,7 @@ export function DashboardPage() {
         {activeTab === 'ingredients' && <IngredientsTab showToast={showToast} />}
         {activeTab === 'audit' && <AuditLogTab showToast={showToast} />}
         {activeTab === 'promos' && <PromoCodesTab showToast={showToast} />}
+        {activeTab === 'history' && <HistoryTab showToast={showToast} />}
       </main>
 
       <ToastContainer toasts={toasts} onDismiss={dismiss} />

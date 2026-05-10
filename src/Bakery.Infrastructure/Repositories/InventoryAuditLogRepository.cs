@@ -1,9 +1,11 @@
+using Bakery.Core.DTOs;
 using Bakery.Core.Entities;
 using Bakery.Core.Interfaces.Repositories;
 using Bakery.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Bakery.Core.DTOs.Inventory;
 using Bakery.Core.Enums;
+
 namespace Bakery.Infrastructure.Repositories;
 
 public class InventoryAuditLogRepository : IInventoryAuditLogRepository
@@ -14,7 +16,7 @@ public class InventoryAuditLogRepository : IInventoryAuditLogRepository
     public async Task AddRangeAsync(IEnumerable<InventoryAuditLog> logs, CancellationToken ct = default)
         => await _context.InventoryAuditLogs.AddRangeAsync(logs, ct);
 
-    public async Task<List<InventoryAuditLog>> GetFilteredAsync(AuditLogFilter filter, CancellationToken ct = default)
+    public async Task<PagedResult<InventoryAuditLog>> GetFilteredAsync(AuditLogFilter filter, CancellationToken ct = default)
     {
         var query = _context.InventoryAuditLogs.AsQueryable();
         if (filter.IngredientId is not null)
@@ -26,7 +28,7 @@ public class InventoryAuditLogRepository : IInventoryAuditLogRepository
             if (Enum.TryParse<AuditOperation>(filter.Operation, true, out var op))
                 query = query.Where(l => l.Operation == op);
             else
-                return new();
+                return new PagedResult<InventoryAuditLog>(0, filter.Page, filter.PageSize, []);
         }
         if (filter.From is not null)
             query = query.Where(l => l.CreatedAt >= filter.From.Value);
@@ -39,6 +41,6 @@ public class InventoryAuditLogRepository : IInventoryAuditLogRepository
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
             .ToListAsync(ct);
-        return items;
+        return new PagedResult<InventoryAuditLog>(total,filter.Page, filter.PageSize, items);
     }
 }

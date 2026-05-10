@@ -19,6 +19,7 @@ public class OrderService : IOrderService
     private readonly IInventoryService _inventoryService;
     private readonly IPromoCodeService _promoCodeService;
     private readonly IOrderNotificationService _notificationService;
+    private readonly TimeProvider _timeProvider;
 
     public OrderService(
         IInventoryService inventoryService,
@@ -28,7 +29,8 @@ public class OrderService : IOrderService
         IProductRepository productRepository,
         IInventoryAuditLogRepository inventoryAuditLogRepository,
         IUnitOfWork unitOfWork,
-        IOrderNotificationService notificationService
+        IOrderNotificationService notificationService,
+        TimeProvider timeProvider
     )
     {
         _inventoryService = inventoryService;
@@ -39,6 +41,7 @@ public class OrderService : IOrderService
         _unitOfWork = unitOfWork;
         _promoCodeService = promoCodeService;
         _notificationService = notificationService;
+        _timeProvider = timeProvider;
     }
     private void ValidateRequest(PlaceOrderRequest request)
     {
@@ -48,6 +51,16 @@ public class OrderService : IOrderService
             throw new OrderTooLargeException(request.Items.Count.ToString());
         if (request.Items.Any(i => i.Quantity <= 0))
             throw new InvalidQuantityException("Order contains invalid quantity.");
+    }
+
+    private void ValidateBusinessHours()
+    {
+        var tz = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kiev");
+        var now = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), tz);
+        bool isWorkday = now.DayOfWeek is >= DayOfWeek.Monday and <= DayOfWeek.Saturday;
+        bool isWorkHour = now.TimeOfDay >= new TimeSpan(8, 0, 0) && now.TimeOfDay < new TimeSpan(20, 30, 0);
+        if (!isWorkday || !isWorkHour)
+            throw new BadRequestException("Orders accepted Mon–Sat, 08:00–20:30 Kyiv time.");
     }
     private async Task<List<Product>> LoadAndValidateProductsAsync(PlaceOrderRequest request, CancellationToken ct)
     {
@@ -217,6 +230,7 @@ public class OrderService : IOrderService
     public async Task<OrderResponse> PlaceOrderAsync(PlaceOrderRequest request, CancellationToken ct = default)
     {
         ValidateRequest(request);
+        ValidateBusinessHours();
         var products = await LoadAndValidateProductsAsync(request, ct);
         var required = CalculateRequiredIngredients(request, products);
         CheckStock(required, products);

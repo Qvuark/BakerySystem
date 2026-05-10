@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import type { CartItem, OrderResponse, ProductResponse, PromoValidationResult } from '../types/api'
 import { ProductGrid } from '../features/customer/ProductGrid'
 import { Cart } from '../features/customer/Cart'
@@ -104,12 +103,6 @@ export function CustomerPage() {
           </div>
           <div className="flex items-center gap-6">
             <span className="text-stone-500 text-sm">08:00 – 21:00</span>
-            <Link
-              to="/dashboard"
-              className="text-stone-500 hover:text-stone-800 text-sm font-medium transition-colors"
-            >
-              Для персоналу →
-            </Link>
           </div>
         </div>
       </header>

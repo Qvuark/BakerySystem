@@ -26,7 +26,7 @@ public class IngredientsController(IIngredientService ingredientService) : Contr
     public async Task<ActionResult<IngredientResponse>> Create([FromBody] CreateIngredientRequest request, CancellationToken ct=default)
     {
         var result = await ingredientService.CreateAsync(request, ct);
-        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        return Created(string.Empty, result);
     }
 
     [HttpPut("{id}")]

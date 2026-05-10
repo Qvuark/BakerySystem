@@ -33,7 +33,7 @@ public class ProductsController(IProductService productService, IWebHostEnvironm
     )
     {
         var product = await productService.CreateAsync(request, ct);
-        return CreatedAtAction(nameof(GetByIdAsync), new { id = product.Id }, product);
+        return Created(string.Empty, product);
     }
 
     [HttpPut("{id}")]
