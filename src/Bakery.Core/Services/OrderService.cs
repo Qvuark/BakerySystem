@@ -11,6 +11,12 @@ namespace Bakery.Core.Services;
 
 public class OrderService : IOrderService
 {
+    // The zone was renamed in 2022: new systems (Ubuntu 24.04) know only "Europe/Kyiv", old ones only "Europe/Kiev".
+    private static readonly TimeZoneInfo KyivTimeZone =
+        TimeZoneInfo.TryFindSystemTimeZoneById("Europe/Kyiv", out var kyiv)
+            ? kyiv
+            : TimeZoneInfo.FindSystemTimeZoneById("Europe/Kiev");
+
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
     private readonly IPromoCodeRepository _promoCodeRepository;
@@ -55,8 +61,7 @@ public class OrderService : IOrderService
 
     private void ValidateBusinessHours()
     {
-        var tz = TimeZoneInfo.FindSystemTimeZoneById("Europe/Kiev");
-        var now = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), tz);
+        var now = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), KyivTimeZone);
         bool isWorkday = now.DayOfWeek is >= DayOfWeek.Monday and <= DayOfWeek.Saturday;
         bool isWorkHour = now.TimeOfDay >= new TimeSpan(8, 0, 0) && now.TimeOfDay < new TimeSpan(20, 30, 0);
         if (!isWorkday || !isWorkHour)
