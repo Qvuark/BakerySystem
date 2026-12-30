@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import * as signalR from '@microsoft/signalr'
-import type { OrderResponse } from '../types/api'
+
+export interface OrderCreatedEvent {
+  orderId: string
+}
 
 export interface StatusChangedEvent {
   orderId: string
@@ -10,7 +13,7 @@ export interface StatusChangedEvent {
 }
 
 export function useOrderHub(
-  onOrderCreated: (order: OrderResponse) => void,
+  onOrderCreated: (event: OrderCreatedEvent) => void,
   onStatusChanged: (event: StatusChangedEvent) => void,
 ) {
   const createdRef = useRef(onOrderCreated)
@@ -25,7 +28,7 @@ export function useOrderHub(
       .withAutomaticReconnect()
       .build()
 
-    conn.on('OrderCreated', (order: OrderResponse) => createdRef.current(order))
+    conn.on('OrderCreated', (event: OrderCreatedEvent) => createdRef.current(event))
     conn.on('OrderStatusChanged', (event: StatusChangedEvent) => changedRef.current(event))
     conn.start().catch(err => console.error('SignalR failed:', err))
 

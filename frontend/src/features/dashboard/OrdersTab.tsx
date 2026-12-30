@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
 import { useOrderHub } from '../../hooks/useOrderHub'
+import type { OrderCreatedEvent } from '../../hooks/useOrderHub'
 import type { OrderResponse, PagedResult } from '../../types/api'
 import type { ToastType } from '../../hooks/useToast'
 import { OrderCard } from './OrderCard'
@@ -25,9 +26,18 @@ export function OrdersTab({ showToast }: Props) {
       .finally(() => setLoading(false))
   }, [])
 
-  const onOrderCreated = useCallback((order: OrderResponse) => {
-    setOrders(prev => [order, ...prev])
-  }, [])
+  // The event has no status and calls the id `orderId`, so it cannot be used as an order: load the order by its id.
+  const onOrderCreated = useCallback(async ({ orderId }: OrderCreatedEvent) => {
+    try {
+      const res = await fetch(`/api/orders/${orderId}`)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const order: OrderResponse = await res.json()
+      if (ACTIVE_STATUSES.has(order.status))
+        setOrders(prev => [order, ...prev.filter(o => o.id !== order.id)])
+    } catch {
+      showToast('Failed to load the new order', 'error')
+    }
+  }, [showToast])
 
   const onStatusChanged = useCallback(({ orderId, newStatus }: { orderId: string; newStatus: string; oldStatus: string; updatedAt: string }) => {
     setOrders(prev =>
